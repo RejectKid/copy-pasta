@@ -201,17 +201,7 @@ internal sealed class LinuxTextOutputService : ITextOutputService
 
         try
         {
-            for (var i = 0; i < text.Length; i++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                TypeCharacter(display, text[i]);
-                progress?.Report(i + 1);
-
-                if (delayMs > 0)
-                {
-                    await Task.Delay(delayMs, cancellationToken);
-                }
-            }
+            await TextTyping.TypeAsync(text, delayMs, cancellationToken, progress, character => TypeCharacter(display, character));
         }
         finally
         {
@@ -254,7 +244,7 @@ internal sealed class LinuxTextOutputService : ITextOutputService
         needsShift = false;
         keysym = character switch
         {
-            '\r' or '\n' => 0xff0d,
+            '\n' => 0xff0d,
             '\t' => 0xff09,
             ' ' => 0x020,
             >= 'a' and <= 'z' => character,
