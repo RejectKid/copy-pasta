@@ -170,25 +170,16 @@ internal sealed class MacOSTextOutputService : ITextOutputService
         return Task.Delay(120, cancellationToken);
     }
 
-    public async Task TypeTextAsync(string text, int delayMs, CancellationToken cancellationToken, IProgress<int>? progress = null)
+    public Task TypeTextAsync(string text, int delayMs, CancellationToken cancellationToken, IProgress<int>? progress = null)
     {
-        for (var i = 0; i < text.Length; i++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            MacNative.PostUnicodeCharacter(text[i]);
-            progress?.Report(i + 1);
-
-            if (delayMs > 0)
-            {
-                await Task.Delay(delayMs, cancellationToken);
-            }
-        }
+        return TextTyping.TypeAsync(text, delayMs, cancellationToken, progress, MacNative.PostCharacter);
     }
 }
 
 internal static class MacNative
 {
     private const string CoreFoundationPath = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
+    private const ushort VirtualKeyReturn = 0x24;
 
     public static readonly IntPtr kCFRunLoopCommonModes = GetCoreFoundationStringConstant("kCFRunLoopCommonModes");
 
@@ -257,16 +248,21 @@ internal static class MacNative
             : string.Empty;
     }
 
-    public static void PostUnicodeCharacter(char character)
+    public static void PostCharacter(char character)
     {
-        var chars = new[] { character };
-        var keyDown = CGEventCreateKeyboardEvent(IntPtr.Zero, 0, true);
-        var keyUp = CGEventCreateKeyboardEvent(IntPtr.Zero, 0, false);
+        ushort virtualKey = character == '\n' ? VirtualKeyReturn : (ushort)0;
+        var keyDown = CGEventCreateKeyboardEvent(IntPtr.Zero, virtualKey, true);
+        var keyUp = CGEventCreateKeyboardEvent(IntPtr.Zero, virtualKey, false);
 
         try
         {
-            CGEventKeyboardSetUnicodeString(keyDown, chars.Length, chars);
-            CGEventKeyboardSetUnicodeString(keyUp, chars.Length, chars);
+            if (virtualKey != VirtualKeyReturn)
+            {
+                var chars = new[] { character };
+                CGEventKeyboardSetUnicodeString(keyDown, chars.Length, chars);
+                CGEventKeyboardSetUnicodeString(keyUp, chars.Length, chars);
+            }
+
             CGEventPost(0, keyDown);
             CGEventPost(0, keyUp);
         }

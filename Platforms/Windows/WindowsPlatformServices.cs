@@ -421,37 +421,20 @@ internal sealed class WindowsTextOutputService : ITextOutputService
         return WaitForKeysReleasedAsync(cancellationToken, VirtualKeyControl, VirtualKeyAlt, VirtualKeyV);
     }
 
-    public async Task TypeTextAsync(string text, int delayMs, CancellationToken cancellationToken, IProgress<int>? progress = null)
+    public Task TypeTextAsync(string text, int delayMs, CancellationToken cancellationToken, IProgress<int>? progress = null)
     {
-        for (var i = 0; i < text.Length; i++)
+        return TextTyping.TypeAsync(text, delayMs, cancellationToken, progress, TypeCharacter);
+    }
+
+    private static void TypeCharacter(char character)
+    {
+        if (character == '\n')
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var character = text[i];
-            if (character == '\r')
-            {
-                if (i + 1 < text.Length && text[i + 1] == '\n')
-                {
-                    i++;
-                }
-
-                SendVirtualKey(VirtualKeyEnter);
-            }
-            else if (character == '\n')
-            {
-                SendVirtualKey(VirtualKeyEnter);
-            }
-            else
-            {
-                SendUnicodeCharacter(character);
-            }
-
-            progress?.Report(i + 1);
-
-            if (delayMs > 0)
-            {
-                await Task.Delay(delayMs, cancellationToken);
-            }
+            SendVirtualKey(VirtualKeyEnter);
+        }
+        else
+        {
+            SendUnicodeCharacter(character);
         }
     }
 
