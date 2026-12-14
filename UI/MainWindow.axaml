@@ -10,9 +10,9 @@
     <DockPanel>
         <Border DockPanel.Dock="Top"
                 Padding="10"
-                BorderBrush="#DADDE3"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,0,0,1"
-                Background="#F7F8FA">
+                Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}">
             <WrapPanel VerticalAlignment="Center">
                 <Button Content="Remove"
                         Padding="12,6"
@@ -30,7 +30,7 @@
 
         <Border DockPanel.Dock="Bottom"
                 Padding="8,4"
-                BorderBrush="#DADDE3"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 BorderThickness="0,1,0,0">
             <TextBlock x:Name="StatusText" Text="Ready" />
         </Border>
