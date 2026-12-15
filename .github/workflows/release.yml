@@ -4,13 +4,90 @@ on:
   push:
     tags:
       - "v*.*.*"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/release.yml"
+      - "Assets/**"
+      - "CopyPasta.csproj"
+      - "Program.cs"
+      - "UI/**"
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  VELOPACK_VERSION: "1.2.161"
 
 jobs:
+  build-updaters:
+    name: Package updater (${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - rid: win-x64
+            runner: windows-latest
+            framework: net10.0-windows
+            platform: win
+            executable: CopyPasta.exe
+            icon: Assets/app-icon.ico
+            installer_suffix: -Setup.exe
+          - rid: linux-x64
+            runner: ubuntu-latest
+            framework: net10.0
+            platform: linux
+            executable: CopyPasta
+            icon: Assets/app-icon.png
+            installer_suffix: .AppImage
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Package app and verify update feed
+        shell: pwsh
+        env:
+          RID: ${{ matrix.rid }}
+          FRAMEWORK: ${{ matrix.framework }}
+          PLATFORM: ${{ matrix.platform }}
+          EXECUTABLE: ${{ matrix.executable }}
+          ICON: ${{ matrix.icon }}
+          INSTALLER_SUFFIX: ${{ matrix.installer_suffix }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.Substring(1) } else { '0.0.1' }
+          dotnet tool install vpk --version $env:VELOPACK_VERSION --tool-path ./.tools
+          dotnet publish CopyPasta.csproj -c Release -f $env:FRAMEWORK -r $env:RID --self-contained true -p:TargetFrameworks=$env:FRAMEWORK -p:RuntimeIdentifiers=$env:RID -p:Version=$version -o artifacts/app
+          ./.tools/vpk "[$env:PLATFORM]" --skip-updates pack --packId CopyPasta --packTitle 'Copy Pasta' --packVersion $version --packDir artifacts/app --mainExe $env:EXECUTABLE --runtime $env:RID --channel $env:RID --icon $env:ICON --outputDir artifacts/updates
+
+          $feed = Get-Content "artifacts/updates/releases.$env:RID.json" -Raw | ConvertFrom-Json
+          $full = @($feed.Assets | Where-Object { $_.Type -eq 'Full' -and $_.Version -eq $version })
+          if ($full.Count -ne 1) { throw "Expected one full update package for $version." }
+          $package = Get-Item -LiteralPath (Join-Path 'artifacts/updates' $full[0].FileName)
+          $hash = (Get-FileHash -LiteralPath $package.FullName -Algorithm SHA256).Hash
+          if ($package.Length -ne $full[0].Size -or $hash -ne $full[0].SHA256) { throw 'The package does not match its update feed.' }
+          if (-not (Get-ChildItem -Path "artifacts/updates/*$env:INSTALLER_SUFFIX")) { throw 'Installer missing.' }
+
+      - name: Upload installer and update feed
+        uses: actions/upload-artifact@v4
+        with:
+          name: updater-${{ matrix.rid }}
+          path: |
+            artifacts/updates/*${{ matrix.installer_suffix }}
+            artifacts/updates/releases.*.json
+            artifacts/updates/*.nupkg
+          if-no-files-found: error
+
   build-release:
-    name: Build release packages
+    if: github.ref_type == 'tag'
+    name: Build ZIP packages
     runs-on: windows-latest
 
     steps:
@@ -45,12 +122,37 @@ jobs:
           Compress-Archive -Path artifacts/CopyPasta-osx-x64/* -DestinationPath CopyPasta-osx-x64.zip
           Compress-Archive -Path artifacts/CopyPasta-osx-arm64/* -DestinationPath CopyPasta-osx-arm64.zip
 
-      - name: Create GitHub Release
+      - name: Upload ZIP packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: zip-packages
+          path: CopyPasta-*.zip
+          if-no-files-found: error
+
+  publish-release:
+    if: github.ref_type == 'tag'
+    needs: [build-release, build-updaters]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release packages
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Upload GitHub Release assets
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            CopyPasta-win-x64.zip
-            CopyPasta-linux-x64.zip
-            CopyPasta-osx-x64.zip
-            CopyPasta-osx-arm64.zip
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --draft=false

@@ -1,7 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Velopack;
+using Velopack.Sources;
 
 namespace CopyPasta;
 
@@ -17,6 +20,10 @@ public partial class MainWindow : Window
 
     private bool _isTyping;
     private CancellationTokenSource? _typingCancellation;
+    private UpdateManager? _updates;
+    private UpdateInfo? _availableUpdate;
+    private bool _installingUpdate;
+    private bool _closed;
 
     public MainWindow()
     {
@@ -37,13 +44,119 @@ public partial class MainWindow : Window
         {
             SetStatus(error ?? "Global hotkeys are not available on this platform.");
         }
+
+        _ = CheckForUpdatesOnStartupAsync();
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        _closed = true;
         StopTyping();
         _hotkeys.HotkeyPressed -= Hotkeys_HotkeyPressed;
         _hotkeys.Dispose();
+    }
+
+    private async Task CheckForUpdatesOnStartupAsync()
+    {
+        try
+        {
+            var updates = new UpdateManager(new GithubSource("https://github.com/RejectKid/copy-pasta", null, prerelease: false));
+            if (!updates.IsInstalled)
+            {
+                return;
+            }
+
+            _updates = updates;
+            UpdateButton.IsVisible = true;
+            await CheckForUpdatesAsync(updates, showResult: false);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Startup update check failed: {ex.Message}");
+        }
+    }
+
+    private async void UpdateButton_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_updates is not { } updates || !UpdateButton.IsEnabled)
+        {
+            return;
+        }
+
+        if (_availableUpdate is not { } update)
+        {
+            await CheckForUpdatesAsync(updates, showResult: true);
+            return;
+        }
+
+        if (_isTyping)
+        {
+            SetStatus("Finish or stop typing before installing the update.");
+            return;
+        }
+
+        _installingUpdate = true;
+        UpdateButton.IsEnabled = false;
+        UpdateButton.Content = "Downloading update…";
+        try
+        {
+            await updates.DownloadUpdatesAsync(update);
+            if (!_closed)
+            {
+                updates.WaitExitThenApplyUpdates(update.TargetFullRelease);
+                Close();
+            }
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Update installation failed: {ex.Message}");
+            if (!_closed)
+            {
+                SetStatus("Could not install the update. Try again.");
+            }
+        }
+        finally
+        {
+            _installingUpdate = false;
+            RestoreUpdateButton();
+        }
+    }
+
+    private async Task CheckForUpdatesAsync(UpdateManager updates, bool showResult)
+    {
+        UpdateButton.IsEnabled = false;
+        UpdateButton.Content = "Checking for updates…";
+        try
+        {
+            _availableUpdate = await updates.CheckForUpdatesAsync();
+            if (showResult && !_closed && _availableUpdate is null)
+            {
+                SetStatus("Copy Pasta is up to date.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Update check failed: {ex.Message}");
+            if (showResult && !_closed)
+            {
+                SetStatus("Could not check for updates. Try again.");
+            }
+        }
+        finally
+        {
+            RestoreUpdateButton();
+        }
+    }
+
+    private void RestoreUpdateButton()
+    {
+        if (!_closed)
+        {
+            UpdateButton.Content = _availableUpdate is { } update
+                ? $"Install {update.TargetFullRelease.Version} and restart"
+                : "Check for updates";
+            UpdateButton.IsEnabled = true;
+        }
     }
 
     private void Hotkeys_HotkeyPressed(object? sender, CopyPastaHotkey hotkey)
@@ -147,7 +260,7 @@ public partial class MainWindow : Window
 
     private async Task TypeSelectedAsync()
     {
-        if (_isTyping)
+        if (_isTyping || _installingUpdate)
         {
             return;
         }
