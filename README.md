@@ -22,6 +22,14 @@ The app is intentionally hotkey-driven and does not auto-capture.
 
 Linux support currently targets X11. Wayland does not expose a general global hotkey, selected-text, or synthetic-keyboard API that this app can use without desktop-environment-specific portals or extensions.
 
+## Install and update
+
+Download the Windows x64 setup executable or the Linux x64 AppImage from [GitHub Releases](https://github.com/RejectKid/copy-pasta/releases). On Linux, mark the AppImage executable and run it from a directory you can write to. These packages include the .NET runtime.
+
+Copy Pasta checks for a new stable release at startup. You can also select **Check for updates**. When one is available, select **Install and restart** to apply it. History is stored in your application data directory and carries over when you switch from a ZIP build.
+
+ZIP builds are available for manual updates on Windows, Linux, and macOS. The in-app updater works with the Windows installer and Linux AppImage.
+
 ## Hotkeys
 
 - `Ctrl+Alt+C`: capture the current selection

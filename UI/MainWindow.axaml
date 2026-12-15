@@ -25,6 +25,12 @@
                 <TextBlock Text="Ctrl+Alt+C capture | Ctrl+Alt+V type | Ctrl+Alt+X stop"
                            VerticalAlignment="Center"
                            Margin="0,0,0,8" />
+                <Button x:Name="UpdateButton"
+                        Content="Check for updates"
+                        IsVisible="False"
+                        Padding="12,6"
+                        Margin="12,0,0,8"
+                        Click="UpdateButton_Click" />
             </WrapPanel>
         </Border>
 
