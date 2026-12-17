@@ -392,8 +392,6 @@ public partial class MainWindow : Window
         PreviewText.FontSize = 13;
         PreviewText.FontWeight = FontWeight.Normal;
         PreviewText.FontStyle = FontStyle.Normal;
-        PreviewText.Foreground = Brushes.Black;
-        PreviewText.Background = Brushes.White;
 
         if (style is null)
         {
@@ -419,24 +417,6 @@ public partial class MainWindow : Window
         {
             PreviewText.FontStyle = style.IsItalic.Value ? FontStyle.Italic : FontStyle.Normal;
         }
-
-        if (style.ForegroundColor.HasValue)
-        {
-            PreviewText.Foreground = new SolidColorBrush(ColorFromColorRef(style.ForegroundColor.Value));
-        }
-
-        if (style.BackgroundColor.HasValue)
-        {
-            PreviewText.Background = new SolidColorBrush(ColorFromColorRef(style.BackgroundColor.Value));
-        }
-    }
-
-    private static Color ColorFromColorRef(int colorRef)
-    {
-        var red = (byte)(colorRef & 0xFF);
-        var green = (byte)((colorRef >> 8) & 0xFF);
-        var blue = (byte)((colorRef >> 16) & 0xFF);
-        return Color.FromRgb(red, green, blue);
     }
 
     private static string FormatStyleDetails(TextStyleSnapshot? style)
