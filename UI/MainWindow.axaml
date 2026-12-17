@@ -1,87 +1,170 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:CopyPasta"
         x:Class="CopyPasta.MainWindow"
         Title="Copy Pasta"
         Width="980"
         Height="620"
         MinWidth="760"
         MinHeight="480"
+        Background="{DynamicResource WorkspaceBrush}"
         Icon="/Assets/app-icon.png">
-    <DockPanel>
-        <Border DockPanel.Dock="Top"
-                Padding="10"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,0,0,1"
-                Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}">
-            <WrapPanel VerticalAlignment="Center">
-                <Button Content="Remove"
-                        Padding="12,6"
-                        Margin="0,0,8,8"
-                        Click="RemoveButton_Click" />
-                <Button Content="Clear"
-                        Padding="12,6"
-                        Margin="0,0,12,8"
-                        Click="ClearButton_Click" />
-                <TextBlock Text="Ctrl+Alt+C capture | Ctrl+Alt+V type | Ctrl+Alt+X stop"
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="WorkspaceBrush" Color="#EDF1F6" />
+                    <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="PanelBorderBrush" Color="#CDD6E0" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#46566A" />
+                    <SolidColorBrush x:Key="SplitterBrush" Color="#9EADBE" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="WorkspaceBrush" Color="#10151D" />
+                    <SolidColorBrush x:Key="PanelBrush" Color="#1A222E" />
+                    <SolidColorBrush x:Key="PanelBorderBrush" Color="#374557" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#B0BDCD" />
+                    <SolidColorBrush x:Key="SplitterBrush" Color="#68788C" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="Border.workspace-panel">
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+        <Style Selector="TextBlock.section-heading">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        </Style>
+        <Style Selector="Button.toolbar-action">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="12,7" />
+        </Style>
+        <Style Selector="ListBox.history-list ListBoxItem">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="18" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Image Source="/Assets/app-icon.png" Width="32" Height="32" />
+                <TextBlock Text="Copy Pasta"
                            VerticalAlignment="Center"
-                           Margin="0,0,0,8" />
+                           FontSize="22"
+                           FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+                <Button Classes="toolbar-action" Content="Remove" Click="RemoveButton_Click" />
+                <Button Classes="toolbar-action" Content="Clear" Click="ClearButton_Click" />
                 <Button x:Name="UpdateButton"
+                        Classes="toolbar-action"
                         Content="Check for updates"
                         IsVisible="False"
-                        Padding="12,6"
-                        Margin="12,0,0,8"
                         Click="UpdateButton_Click" />
-            </WrapPanel>
-        </Border>
+            </StackPanel>
+        </Grid>
 
-        <Border DockPanel.Dock="Bottom"
-                Padding="8,4"
-                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                BorderThickness="0,1,0,0">
-            <TextBlock x:Name="StatusText" Text="Ready" />
-        </Border>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" MinWidth="220" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" MinWidth="280" />
+            </Grid.ColumnDefinitions>
 
-        <Grid Margin="10"
-              ColumnDefinitions="360,8,*"
-              RowDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Column="0"
-                       Grid.Row="0"
-                       Text="History"
-                       FontWeight="SemiBold"
-                       Margin="0,0,0,6" />
-            <ListBox x:Name="HistoryList"
-                     Grid.Column="0"
-                     Grid.Row="1"
-                     Grid.RowSpan="2"
-                     SelectionChanged="HistoryList_SelectionChanged" />
+            <Border Classes="workspace-panel">
+                <Grid RowDefinitions="Auto,*" RowSpacing="10">
+                    <TextBlock Classes="section-heading" Text="History" />
+                    <ListBox x:Name="HistoryList"
+                             Grid.Row="1"
+                             Classes="history-list"
+                             Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             SelectionChanged="HistoryList_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="local:HistoryEntry">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="{CompiledBinding SummaryText}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock FontSize="11"
+                                                   Opacity="0.78"
+                                                   Text="{CompiledBinding CapturedAt.LocalDateTime, StringFormat='{}{0:g}'}" />
+                                        <TextBlock FontSize="11"
+                                                   Opacity="0.78"
+                                                   Text="Rich text"
+                                                   IsVisible="{CompiledBinding HasStyle}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
 
+            <Border Grid.Column="1"
+                    Width="3"
+                    Height="36"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    CornerRadius="2"
+                    Background="{DynamicResource SplitterBrush}"
+                    IsHitTestVisible="False" />
             <GridSplitter Grid.Column="1"
-                          Grid.Row="0"
-                          Grid.RowSpan="3"
-                          Width="8"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
                           Background="Transparent" />
 
-            <TextBlock Grid.Column="2"
-                       Grid.Row="0"
-                       Text="Selected text"
-                       FontWeight="SemiBold"
-                       Margin="0,0,0,6" />
-            <TextBox x:Name="PreviewText"
-                     Grid.Column="2"
-                     Grid.Row="1"
-                     IsReadOnly="True"
-                     AcceptsReturn="True"
-                     AcceptsTab="True"
-                     TextWrapping="NoWrap"
-                     FontFamily="Consolas"
-                     FontSize="13" />
-            <TextBlock x:Name="DetailsText"
-                       Grid.Column="2"
-                       Grid.Row="2"
-                       Text="0 characters"
-                       Margin="0,6,0,0" />
+            <Border Grid.Column="2" Classes="workspace-panel">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                    <TextBlock Classes="section-heading" Text="Selected text" />
+                    <TextBox x:Name="PreviewText"
+                             Grid.Row="1"
+                             Padding="12,10"
+                             CornerRadius="6"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             AcceptsTab="True"
+                             TextWrapping="NoWrap"
+                             FontFamily="Consolas"
+                             FontSize="13" />
+                    <TextBlock x:Name="DetailsText"
+                               Grid.Row="2"
+                               Classes="secondary"
+                               Text="0 characters"
+                               TextWrapping="Wrap" />
+                </Grid>
+            </Border>
         </Grid>
-    </DockPanel>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="20">
+            <TextBlock x:Name="StatusText"
+                       Classes="secondary"
+                       Text="Ready"
+                       TextWrapping="Wrap" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14">
+                <TextBlock Classes="secondary"><Run FontWeight="SemiBold">Ctrl+Alt+C</Run> Capture</TextBlock>
+                <TextBlock Classes="secondary"><Run FontWeight="SemiBold">Ctrl+Alt+V</Run> Type</TextBlock>
+                <TextBlock Classes="secondary"><Run FontWeight="SemiBold">Ctrl+Alt+X</Run> Stop</TextBlock>
+            </StackPanel>
+        </Grid>
+    </Grid>
 </Window>

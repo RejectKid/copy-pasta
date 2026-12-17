@@ -9,7 +9,7 @@ internal sealed class HistoryEntry
     public bool HasContent => !string.IsNullOrEmpty(Text);
     public bool HasStyle => Style is { HasAny: true };
 
-    public string DisplayText
+    public string SummaryText
     {
         get
         {
@@ -29,10 +29,11 @@ internal sealed class HistoryEntry
                 singleLine = singleLine[..73] + "...";
             }
 
-            var kind = HasStyle ? "[Rich text] " : string.Empty;
-            return $"{CapturedAt.LocalDateTime:g}  {kind}{singleLine}";
+            return singleLine;
         }
     }
+
+    public string DisplayText => $"{CapturedAt.LocalDateTime:g}  {(HasStyle ? "[Rich text] " : string.Empty)}{SummaryText}";
 
     public override string ToString() => DisplayText;
 }
