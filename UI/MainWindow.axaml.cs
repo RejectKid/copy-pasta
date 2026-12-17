@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Velopack;
 using Velopack.Sources;
@@ -28,8 +30,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DragDrop.AddDragOverHandler(this, Images_DragOver);
+        DragDrop.AddDropHandler(this, Images_Drop);
 
         HistoryList.ItemsSource = _history;
+#if WINDOWS
+        CaptureImageMenuItem.IsVisible = true;
+#endif
         LoadHistory();
 
         Opened += MainWindow_Opened;
@@ -52,6 +59,7 @@ public partial class MainWindow : Window
     {
         _closed = true;
         StopTyping();
+        ClearImagePreview();
         _hotkeys.HotkeyPressed -= Hotkeys_HotkeyPressed;
         _hotkeys.Dispose();
     }
@@ -227,35 +235,26 @@ public partial class MainWindow : Window
             "Captured");
     }
 
-    private void AddOrPromoteHistoryEntry(HistoryEntry newEntry, string source, string action)
+    private bool AddOrPromoteHistoryEntry(HistoryEntry newEntry, string source, string action)
     {
         if (!newEntry.HasContent)
         {
             SetStatus("Selection was empty.");
-            return;
+            return false;
         }
 
         var existing = _history.FirstOrDefault(entry => HasSameContent(entry, newEntry));
-        if (existing is not null)
+        var next = _history
+            .Where(entry => entry != existing)
+            .Prepend(newEntry)
+            .Take(HistoryStore.MaxItems)
+            .ToArray();
+        if (!SaveHistory(next, 0))
         {
-            _history.Remove(existing);
-            existing.CapturedAt = DateTimeOffset.Now;
-            _history.Insert(0, existing);
+            return false;
         }
-        else
-        {
-            newEntry.CapturedAt = DateTimeOffset.Now;
-            _history.Insert(0, newEntry);
-
-            while (_history.Count > HistoryStore.MaxItems)
-            {
-                _history.RemoveAt(_history.Count - 1);
-            }
-        }
-
-        HistoryList.SelectedIndex = 0;
-        _historyStore.Save(_history);
         SetStatus($"{action} {DescribeEntry(newEntry)} from {source}.");
+        return true;
     }
 
     private async Task TypeSelectedAsync()
@@ -269,6 +268,12 @@ public partial class MainWindow : Window
         if (entry is null)
         {
             SetStatus("No history item selected.");
+            return;
+        }
+
+        if (entry.IsImage)
+        {
+            SetStatus("Drag the image preview into an app that accepts image drops.");
             return;
         }
 
@@ -322,15 +327,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        _history.RemoveAt(index);
-        if (_history.Count > 0)
+        var next = _history.Where((_, entryIndex) => entryIndex != index).ToArray();
+        if (SaveHistory(next, Math.Min(index, next.Length - 1)))
         {
-            HistoryList.SelectedIndex = Math.Min(index, _history.Count - 1);
+            SetStatus("Removed history item.");
         }
-
-        _historyStore.Save(_history);
-        ShowSelectedPreview();
-        SetStatus("Removed history item.");
     }
 
     private void ClearHistory()
@@ -340,15 +341,58 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (SaveHistory([], -1))
+        {
+            SetStatus("History cleared.");
+        }
+    }
+
+    private bool SaveHistory(IReadOnlyList<HistoryEntry> entries, int selectedIndex)
+    {
+        try
+        {
+            _historyStore.Save(entries);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            SetStatus($"Could not save history: {error.Message}");
+            return false;
+        }
+
+        var retainedIds = entries.Select(entry => entry.ImageId).ToHashSet();
+        var removedImages = _history
+            .Where(entry => entry.IsImage && !retainedIds.Contains(entry.ImageId))
+            .ToArray();
+
         _history.Clear();
-        _historyStore.Save(_history);
-        ShowSelectedPreview();
-        SetStatus("History cleared.");
+        foreach (var entry in entries)
+        {
+            _history.Add(entry);
+        }
+
+        HistoryList.SelectedIndex = selectedIndex;
+        foreach (var entry in removedImages)
+        {
+            if (entry.ImageId is Guid id && id != _draggingImageId)
+            {
+                _historyStore.DeleteImage(id, entry.ImageExtension);
+            }
+        }
+        return true;
     }
 
     private void ShowSelectedPreview()
     {
         var entry = SelectedEntry();
+        ClearImagePreview();
+        if (entry?.ImageId is Guid imageId)
+        {
+            ShowImagePreview(imageId, entry.ImageExtension);
+            return;
+        }
+
+        PreviewHeading.Text = "Selected text";
+        PreviewText.IsVisible = true;
         if (entry is null)
         {
             PreviewText.Text = string.Empty;
@@ -370,12 +414,13 @@ public partial class MainWindow : Window
 
     private static string DescribeEntry(HistoryEntry entry)
     {
-        return $"{entry.Text.Length:N0} character {(entry.HasStyle ? "rich text" : "text")} item";
+        return entry.IsImage ? "image" : $"{entry.Text.Length:N0} character {(entry.HasStyle ? "rich text" : "text")} item";
     }
 
     private static bool HasSameContent(HistoryEntry left, HistoryEntry right)
     {
-        return left.Text == right.Text &&
+        return !left.IsImage && !right.IsImage &&
+            left.Text == right.Text &&
             StyleValue(left.Style?.FontName) == StyleValue(right.Style?.FontName) &&
             left.Style?.FontSize == right.Style?.FontSize &&
             left.Style?.FontWeight == right.Style?.FontWeight &&
