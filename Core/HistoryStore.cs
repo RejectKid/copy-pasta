@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.IO;
+using Avalonia.Media.Imaging;
 
 namespace CopyPasta;
 
-internal sealed class HistoryStore
+internal sealed class HistoryStore(string? directory = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -12,10 +14,10 @@ internal sealed class HistoryStore
 
     public const int MaxItems = 50;
 
-    public string FilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "CopyPasta",
-        "history.json");
+    private readonly string _directory = directory ?? Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CopyPasta");
+
+    public string FilePath => Path.Combine(_directory, "history.json");
 
     public IReadOnlyList<HistoryEntry> Load()
     {
@@ -42,14 +44,54 @@ internal sealed class HistoryStore
 
     public void Save(IEnumerable<HistoryEntry> entries)
     {
-        var directory = Path.GetDirectoryName(FilePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
+        Directory.CreateDirectory(_directory);
+        var pendingPath = Path.Combine(_directory, $"history-{Guid.NewGuid():N}.tmp");
 
-        var snapshot = entries.Take(MaxItems).ToList();
-        var json = JsonSerializer.Serialize(snapshot, JsonOptions);
-        File.WriteAllText(FilePath, json);
+        try
+        {
+            using (var stream = File.Create(pendingPath))
+            {
+                JsonSerializer.Serialize(stream, entries.Take(MaxItems).ToArray(), JsonOptions);
+            }
+
+            File.Move(pendingPath, FilePath, overwrite: true);
+        }
+        finally
+        {
+            TryDelete(pendingPath);
+        }
+    }
+
+    public string ImagePath(Guid id) => Path.Combine(_directory, "images", $"Copy-Pasta-{id:N}.png");
+
+    public Guid SaveImage(Bitmap bitmap)
+    {
+        var id = Guid.NewGuid();
+        var path = ImagePath(id);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        try
+        {
+            bitmap.Save(path);
+            return id;
+        }
+        catch
+        {
+            TryDelete(path);
+            throw;
+        }
+    }
+
+    public void DeleteImage(Guid id) => TryDelete(ImagePath(id));
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning($"Could not remove a history file: {error.Message}");
+        }
     }
 }

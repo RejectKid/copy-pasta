@@ -1,12 +1,12 @@
 # Copy Pasta
 
-Copy Pasta is a small Avalonia desktop utility for capturing selected text into an app-local history without using the system clipboard. It reads selections through native platform services and types saved entries back into the active app one character at a time.
+Copy Pasta is a small Avalonia desktop utility for saving selected text and images to a local history without using the system clipboard. It reads text selections through native platform services and types saved text back into the active app one character at a time.
 
 The app is intentionally hotkey-driven and does not auto-capture.
 
 ## Features
 
-- App-local text history capped at 50 entries
+- App-local history for text and images, capped at 50 entries
 - No clipboard dependency for capture or typing
 - Character-by-character output through simulated keyboard input
 - Optional text styling metadata capture when the source app exposes it through UI Automation
@@ -36,13 +36,19 @@ ZIP builds are available for manual updates on Windows, Linux, and macOS. The in
 - `Ctrl+Alt+V`: type the selected history item
 - `Ctrl+Alt+X`: stop typing
 
-Copy Pasta does not auto-capture. Capture only runs when you press `Ctrl+Alt+C`.
+Copy Pasta does not auto-capture. Text capture runs when you press `Ctrl+Alt+C`.
+
+## Images
+
+Use **Add image → Capture screen region** on Windows, then drag to select an area of the monitor containing Copy Pasta. Press `Esc` to cancel. On Windows, macOS, and Linux, **Add image → Import image file** adds an existing image to history.
+
+Select an image entry to preview it, then drag the preview into an app that accepts image or file drops. Copy Pasta saves images locally as PNG and uses native drag-and-drop to send them. The text hotkeys still work on text entries.
 
 ## Notes
 
 - Selection capture depends on the target app exposing selected text through the host OS accessibility or selection APIs. Some apps, games, terminals, remote desktops, elevated/admin windows, and sandboxed apps may not expose it.
 - The clipboard is not used for capture or typing.
-- App-internal rich capture is limited to text styling metadata exposed by the platform. Arbitrary rich content such as images, files, HTML, and RTF is not available through a general non-clipboard selection API.
+- Rich text capture is limited to styling metadata exposed by the platform. To capture an image, use the separate image tools.
 - macOS requires Accessibility permission. It may also require Input Monitoring permission depending on OS version and security settings.
 - Linux requires X11 plus `libX11` and `libXtst`. Text output currently supports common ASCII characters.
 - App icon: [Spaghetti icon](https://www.flaticon.com/free-icon/spaghetti_4465494) by Freepik from Flaticon. Free for personal and commercial use with attribution.

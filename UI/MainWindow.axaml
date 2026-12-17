@@ -73,6 +73,17 @@
                         VerticalAlignment="Center">
                 <Button Classes="toolbar-action" Content="Remove" Click="RemoveButton_Click" />
                 <Button Classes="toolbar-action" Content="Clear" Click="ClearButton_Click" />
+                <Button Classes="toolbar-action" Content="Add image">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem x:Name="CaptureImageMenuItem"
+                                      Header="Capture screen region…"
+                                      IsVisible="False"
+                                      Click="CaptureImageMenuItem_Click" />
+                            <MenuItem Header="Import image file…" Click="ImportImageMenuItem_Click" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
                 <Button x:Name="UpdateButton"
                         Classes="toolbar-action"
                         Content="Check for updates"
@@ -111,6 +122,10 @@
                                                    Opacity="0.78"
                                                    Text="Rich text"
                                                    IsVisible="{CompiledBinding HasStyle}" />
+                                        <TextBlock FontSize="11"
+                                                   Opacity="0.78"
+                                                   Text="Image"
+                                                   IsVisible="{CompiledBinding IsImage}" />
                                     </StackPanel>
                                 </StackPanel>
                             </DataTemplate>
@@ -135,7 +150,7 @@
 
             <Border Grid.Column="2" Classes="workspace-panel">
                 <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
-                    <TextBlock Classes="section-heading" Text="Selected text" />
+                    <TextBlock x:Name="PreviewHeading" Classes="section-heading" Text="Selected text" />
                     <TextBox x:Name="PreviewText"
                              Grid.Row="1"
                              Padding="12,10"
@@ -146,6 +161,22 @@
                              TextWrapping="NoWrap"
                              FontFamily="Consolas"
                              FontSize="13" />
+                    <Border x:Name="ImagePreview"
+                            Grid.Row="1"
+                            Padding="10"
+                            BorderBrush="{DynamicResource PanelBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            IsVisible="False">
+                        <Image x:Name="PreviewImage"
+                               AutomationProperties.Name="Image preview, drag to another app"
+                               Cursor="Hand"
+                               Stretch="Uniform"
+                               PointerPressed="PreviewImage_PointerPressed"
+                               PointerMoved="PreviewImage_PointerMoved"
+                               PointerReleased="PreviewImage_PointerReleased"
+                               PointerCaptureLost="PreviewImage_PointerCaptureLost" />
+                    </Border>
                     <TextBlock x:Name="DetailsText"
                                Grid.Row="2"
                                Classes="secondary"

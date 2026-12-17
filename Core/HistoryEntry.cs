@@ -4,16 +4,19 @@ internal sealed class HistoryEntry
 {
     public string Text { get; set; } = string.Empty;
     public TextStyleSnapshot? Style { get; set; }
+    public Guid? ImageId { get; init; }
+    public string? ImageName { get; init; }
     public DateTimeOffset CapturedAt { get; set; } = DateTimeOffset.Now;
 
-    public bool HasContent => !string.IsNullOrEmpty(Text);
+    public bool IsImage => ImageId.HasValue;
+    public bool HasContent => IsImage || !string.IsNullOrEmpty(Text);
     public bool HasStyle => Style is { HasAny: true };
 
     public string SummaryText
     {
         get
         {
-            var singleLine = Text
+            var singleLine = (IsImage ? ImageName ?? "Image" : Text)
                 .Replace("\r", " ", StringComparison.Ordinal)
                 .Replace("\n", " ", StringComparison.Ordinal)
                 .Replace("\t", " ", StringComparison.Ordinal)
