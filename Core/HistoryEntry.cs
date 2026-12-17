@@ -6,6 +6,7 @@ internal sealed class HistoryEntry
     public TextStyleSnapshot? Style { get; set; }
     public Guid? ImageId { get; init; }
     public string? ImageName { get; init; }
+    public string? ImageExtension { get; init; }
     public DateTimeOffset CapturedAt { get; set; } = DateTimeOffset.Now;
 
     public bool IsImage => ImageId.HasValue;

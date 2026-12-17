@@ -7,6 +7,7 @@
         Height="620"
         MinWidth="760"
         MinHeight="480"
+        DragDrop.AllowDrop="True"
         Background="{DynamicResource WorkspaceBrush}"
         Icon="/Assets/app-icon.png">
     <Window.Resources>
@@ -101,7 +102,13 @@
 
             <Border Classes="workspace-panel">
                 <Grid RowDefinitions="Auto,*" RowSpacing="10">
-                    <TextBlock Classes="section-heading" Text="History" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Classes="section-heading" Text="History" />
+                        <TextBlock Grid.Column="1"
+                                   Classes="secondary"
+                                   VerticalAlignment="Center"
+                                   Text="Drop images here" />
+                    </Grid>
                     <ListBox x:Name="HistoryList"
                              Grid.Row="1"
                              Classes="history-list"

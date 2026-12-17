@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Velopack;
 using Velopack.Sources;
@@ -29,6 +30,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DragDrop.AddDragOverHandler(this, Images_DragOver);
+        DragDrop.AddDropHandler(this, Images_Drop);
 
         HistoryList.ItemsSource = _history;
 #if WINDOWS
@@ -356,9 +359,9 @@ public partial class MainWindow : Window
             return false;
         }
 
-        var removedImages = _history.Select(entry => entry.ImageId)
-            .Except(entries.Select(entry => entry.ImageId))
-            .OfType<Guid>()
+        var retainedIds = entries.Select(entry => entry.ImageId).ToHashSet();
+        var removedImages = _history
+            .Where(entry => entry.IsImage && !retainedIds.Contains(entry.ImageId))
             .ToArray();
 
         _history.Clear();
@@ -368,11 +371,11 @@ public partial class MainWindow : Window
         }
 
         HistoryList.SelectedIndex = selectedIndex;
-        foreach (var id in removedImages)
+        foreach (var entry in removedImages)
         {
-            if (id != _draggingImageId)
+            if (entry.ImageId is Guid id && id != _draggingImageId)
             {
-                _historyStore.DeleteImage(id);
+                _historyStore.DeleteImage(id, entry.ImageExtension);
             }
         }
         return true;
@@ -384,7 +387,7 @@ public partial class MainWindow : Window
         ClearImagePreview();
         if (entry?.ImageId is Guid imageId)
         {
-            ShowImagePreview(imageId);
+            ShowImagePreview(imageId, entry.ImageExtension);
             return;
         }
 

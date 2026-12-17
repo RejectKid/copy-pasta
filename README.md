@@ -40,9 +40,11 @@ Copy Pasta does not auto-capture. Text capture runs when you press `Ctrl+Alt+C`.
 
 ## Images
 
-Use **Add image → Capture screen region** on Windows, then drag to select an area of the monitor containing Copy Pasta. Press `Esc` to cancel. On Windows, macOS, and Linux, **Add image → Import image file** adds an existing image to history.
+Drag an image file into Copy Pasta or choose **Add image → Import image file**. Copy Pasta keeps the original file bytes, including the original resolution and format. Apps that offer only bitmap data on a drop can still add an image as PNG.
 
-Select an image entry to preview it, then drag the preview into an app that accepts image or file drops. Copy Pasta saves images locally as PNG and uses native drag-and-drop to send them. The text hotkeys still work on text entries.
+Use **Add image → Capture screen region** on Windows, then drag to select an area of the monitor containing Copy Pasta. Press `Esc` to cancel. Screen captures are saved as PNG.
+
+Select an image entry to preview it, then drag the preview into an app that accepts image or file drops. Copy Pasta uses native drag-and-drop for both directions without touching the system clipboard. The text hotkeys still work on text entries.
 
 ## Notes
 

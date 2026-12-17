@@ -70,12 +70,7 @@ public partial class MainWindow
                 return;
             }
 
-            await using var stream = await file.OpenReadAsync();
-            using var bitmap = new Bitmap(stream);
-            if (!_closed)
-            {
-                AddImage(bitmap, file.Name, "a file", "Imported");
-            }
+            await ImportImageFileAsync(file);
         }
         catch (Exception error)
         {
@@ -87,22 +82,132 @@ public partial class MainWindow
         }
     }
 
-    private void AddImage(Bitmap bitmap, string name, string source, string action)
+    private void Images_DragOver(object? sender, DragEventArgs e)
     {
-        var id = _historyStore.SaveImage(bitmap);
-        if (!AddOrPromoteHistoryEntry(new HistoryEntry { ImageId = id, ImageName = name }, source, action))
+        if (_addingImage || _draggingImageId.HasValue ||
+            (!e.DataTransfer.Contains(DataFormat.File) && !e.DataTransfer.Contains(DataFormat.Bitmap)))
         {
-            _historyStore.DeleteImage(id);
+            e.DragEffects = DragDropEffects.None;
+        }
+        else
+        {
+            e.DragEffects &= DragDropEffects.Copy;
+        }
+
+        e.Handled = true;
+    }
+
+    private async void Images_Drop(object? sender, DragEventArgs e)
+    {
+        Images_DragOver(sender, e);
+        if (e.DragEffects == DragDropEffects.None)
+        {
+            return;
+        }
+
+        _addingImage = true;
+        IStorageItem[] items = [];
+        try
+        {
+            items = e.DataTransfer.TryGetFiles() ?? [];
+            var files = items.OfType<IStorageFile>().ToArray();
+            if (files.Length > 0)
+            {
+                await ImportDroppedFilesAsync(files);
+            }
+            else
+            {
+                using var bitmap = e.DataTransfer.TryGetBitmap();
+                if (bitmap is null)
+                {
+                    e.DragEffects = DragDropEffects.None;
+                    SetStatus("Drop a supported image file or bitmap.");
+                }
+                else if (!AddImage(bitmap, "Dropped image", "a drop", "Imported"))
+                {
+                    e.DragEffects = DragDropEffects.None;
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            e.DragEffects = DragDropEffects.None;
+            SetStatus($"Could not import the drop: {error.Message}");
+        }
+        finally
+        {
+            foreach (var item in items)
+            {
+                item.Dispose();
+            }
+
+            _addingImage = false;
         }
     }
 
-    private void ShowImagePreview(Guid id)
+    private async Task ImportDroppedFilesAsync(IReadOnlyList<IStorageFile> files)
+    {
+        var imported = 0;
+        foreach (var file in files)
+        {
+            if (_closed)
+            {
+                return;
+            }
+
+            try
+            {
+                if (await ImportImageFileAsync(file))
+                {
+                    imported++;
+                }
+            }
+            catch (Exception error) when (files.Count > 1)
+            {
+                System.Diagnostics.Trace.TraceWarning($"Could not import {file.Name}: {error.Message}");
+            }
+        }
+
+        if (files.Count > 1)
+        {
+            SetStatus($"Imported {imported} of {files.Count} dropped files.");
+        }
+    }
+
+    private async Task<bool> ImportImageFileAsync(IStorageFile file)
+    {
+        await using var stream = await file.OpenReadAsync();
+        var entry = await _historyStore.SaveOriginalImageAsync(stream, file.Name);
+        return AddSavedImage(entry, "a file", "Imported");
+    }
+
+    private bool AddImage(Bitmap bitmap, string name, string source, string action)
+    {
+        var id = _historyStore.SaveImage(bitmap);
+        return AddSavedImage(new HistoryEntry { ImageId = id, ImageName = name }, source, action);
+    }
+
+    private bool AddSavedImage(HistoryEntry entry, string source, string action)
+    {
+        if (!_closed && AddOrPromoteHistoryEntry(entry, source, action))
+        {
+            return true;
+        }
+
+        if (entry.ImageId is Guid id)
+        {
+            _historyStore.DeleteImage(id, entry.ImageExtension);
+        }
+        return false;
+    }
+
+    private void ShowImagePreview(Guid id, string? extension)
     {
         PreviewHeading.Text = "Selected image";
         PreviewText.IsVisible = false;
         try
         {
-            _previewBitmap = new Bitmap(_historyStore.ImagePath(id));
+            _previewBitmap = new Bitmap(_historyStore.ImagePath(id, extension));
             PreviewImage.Source = _previewBitmap;
             ImagePreview.IsVisible = true;
             var size = _previewBitmap.PixelSize;
@@ -140,7 +245,7 @@ public partial class MainWindow
     {
         var offset = e.GetPosition(PreviewImage) - _imagePressPosition;
         if (_imagePress is not { } press || press.Pointer != e.Pointer ||
-            SelectedEntry()?.ImageId is not Guid id ||
+            SelectedEntry() is not { ImageId: Guid id } entry ||
             Math.Max(Math.Abs(offset.X), Math.Abs(offset.Y)) < 4)
         {
             return;
@@ -151,7 +256,7 @@ public partial class MainWindow
         _draggingImageId = id;
         try
         {
-            var path = _historyStore.ImagePath(id);
+            var path = _historyStore.ImagePath(id, entry.ImageExtension);
             using var file = await StorageProvider.TryGetFileFromPathAsync(path);
             using var bitmap = new Bitmap(path);
             var item = new DataTransferItem();
@@ -174,7 +279,7 @@ public partial class MainWindow
             _draggingImageId = null;
             if (!_history.Any(entry => entry.ImageId == id))
             {
-                _historyStore.DeleteImage(id);
+                _historyStore.DeleteImage(id, entry.ImageExtension);
             }
         }
     }
