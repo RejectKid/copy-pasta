@@ -26,9 +26,9 @@ Linux support currently targets X11. Wayland does not expose a general global ho
 
 Download the Windows x64 setup executable or the Linux x64 AppImage from [GitHub Releases](https://github.com/RejectKid/copy-pasta/releases). On Linux, mark the AppImage executable and run it from a directory you can write to. These packages include the .NET runtime.
 
-Copy Pasta checks for a new stable release at startup. You can also select **Check for updates**. When one is available, select **Install and restart** to apply it. History is stored in your application data directory and carries over when you switch from a ZIP build.
+Copy Pasta checks for a new stable release at startup. You can also select **Check for updates** at any time. When an update is available, the app asks before taking action.
 
-ZIP builds are available for manual updates on Windows, Linux, and macOS. The in-app updater works with the Windows installer and Linux AppImage.
+With the Windows installer or Linux AppImage, select **Install and restart** to apply the update. With a ZIP build on Windows, Linux, or macOS, select **Download ZIP** and extract the new package before launching it. History is stored in your application data directory and carries over between versions and package types.
 
 ## Hotkeys
 
