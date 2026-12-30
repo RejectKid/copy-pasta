@@ -8,6 +8,8 @@
     <AssemblyName>CopyPasta</AssemblyName>
     <RootNamespace>CopyPasta</RootNamespace>
     <Product>Copy Pasta</Product>
+    <Version>0.0.0-dev</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Description>Hotkey-driven Windows text capture and character-by-character typing without clipboard dependency.</Description>
     <Authors>RejectKid</Authors>
     <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
