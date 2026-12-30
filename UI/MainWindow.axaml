@@ -76,7 +76,6 @@
                 <Button x:Name="UpdateButton"
                         Classes="toolbar-action"
                         Content="Check for updates"
-                        IsVisible="False"
                         Click="UpdateButton_Click" />
             </StackPanel>
         </Grid>
