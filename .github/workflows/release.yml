@@ -102,17 +102,21 @@ jobs:
       - name: Restore
         run: dotnet restore CopyPasta.csproj
 
+      - name: Set release version
+        shell: pwsh
+        run: '"APP_VERSION=$($env:GITHUB_REF_NAME.Substring(1))" >> $env:GITHUB_ENV'
+
       - name: Publish Windows
-        run: dotnet publish CopyPasta.csproj -c Release -f net10.0-windows -r win-x64 --self-contained false -o artifacts/CopyPasta-win-x64
+        run: dotnet publish CopyPasta.csproj -c Release -f net10.0-windows -r win-x64 --self-contained false -p:Version=$env:APP_VERSION -o artifacts/CopyPasta-win-x64
 
       - name: Publish Linux
-        run: dotnet publish CopyPasta.csproj -c Release -f net10.0 -r linux-x64 --self-contained false -o artifacts/CopyPasta-linux-x64
+        run: dotnet publish CopyPasta.csproj -c Release -f net10.0 -r linux-x64 --self-contained false -p:Version=$env:APP_VERSION -o artifacts/CopyPasta-linux-x64
 
       - name: Publish macOS Intel
-        run: dotnet publish CopyPasta.csproj -c Release -f net10.0 -r osx-x64 --self-contained false -o artifacts/CopyPasta-osx-x64
+        run: dotnet publish CopyPasta.csproj -c Release -f net10.0 -r osx-x64 --self-contained false -p:Version=$env:APP_VERSION -o artifacts/CopyPasta-osx-x64
 
       - name: Publish macOS Apple Silicon
-        run: dotnet publish CopyPasta.csproj -c Release -f net10.0 -r osx-arm64 --self-contained false -o artifacts/CopyPasta-osx-arm64
+        run: dotnet publish CopyPasta.csproj -c Release -f net10.0 -r osx-arm64 --self-contained false -p:Version=$env:APP_VERSION -o artifacts/CopyPasta-osx-arm64
 
       - name: Zip packages
         shell: pwsh
